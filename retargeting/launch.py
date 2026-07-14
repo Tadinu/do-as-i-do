@@ -34,8 +34,8 @@ USE_SUPPORT = True
 class PipelineConfig:
     """raw_dir is the reconstruction output dir; task is the video name (e.g. whisking)."""
 
-    raw_dir: str = ""
-    task: str = ""
+    raw_dir: str = "../reconstruction/whisking"
+    task: str = "whisking"
     hand_type: str = "auto"
     data_id: int = 0
     dataset_name: str = "do_as_i_do"

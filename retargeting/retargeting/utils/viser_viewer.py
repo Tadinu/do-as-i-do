@@ -17,6 +17,7 @@ import trimesh
 from retargeting.utils import palette
 
 import logging
+
 logging.getLogger("websockets").setLevel(logging.ERROR)
 
 # -----------------------------
@@ -46,6 +47,8 @@ def _lazy_import_viser():
 @dataclass
 class _ViserState:
     server: Any | None = None
+    client: Any | None = None
+    frames: list[Any] | None = None
     entity_root: str = "mujoco"
     body_handles: list[tuple[Any, int]] = field(default_factory=list)
     ref_body_handles: list[tuple[Any, int]] = field(default_factory=list)
@@ -190,7 +193,7 @@ def _set_mesh_color(mesh: trimesh.Trimesh, rgba: np.ndarray) -> None:
 
 
 def _trimesh_from_primitive(
-    geom_type: int, size: np.ndarray, rgba: np.ndarray | None = None
+        geom_type: int, size: np.ndarray, rgba: np.ndarray | None = None
 ) -> trimesh.Trimesh | None:
     t = mujoco.mjtGeom
     if geom_type == t.mjGEOM_SPHERE:
@@ -217,7 +220,7 @@ def _trimesh_from_primitive(
 
 
 def _mujoco_mesh_to_trimesh(
-    model: mujoco.MjModel, geom_id: int
+        model: mujoco.MjModel, geom_id: int
 ) -> trimesh.Trimesh | None:
     mesh_id = model.geom_dataid[geom_id]
     if mesh_id < 0:
@@ -228,8 +231,8 @@ def _mujoco_mesh_to_trimesh(
     face_start = int(model.mesh_faceadr[mesh_id])
     face_count = int(model.mesh_facenum[mesh_id])
 
-    vertices = model.mesh_vert[vert_start : vert_start + vert_count]
-    faces = model.mesh_face[face_start : face_start + face_count]
+    vertices = model.mesh_vert[vert_start: vert_start + vert_count]
+    faces = model.mesh_face[face_start: face_start + face_count]
 
     if len(vertices) == 0 or len(faces) == 0:
         return None
@@ -284,8 +287,8 @@ AXES_RADIUS = 0.002
 
 
 def _get_axes_body_names(
-    spec: mujoco.MjSpec,
-    model: mujoco.MjModel,
+        spec: mujoco.MjSpec,
+        model: mujoco.MjModel,
 ) -> list[str]:
     """Return body names that should get pose-axes markers.
 
@@ -332,11 +335,11 @@ def _get_axes_body_names(
 
 
 def _add_pose_axes(
-    spec: mujoco.MjSpec,
-    model: mujoco.MjModel,
-    server: Any,
-    entity_root: str,
-    body_entity_and_ids: list[tuple[Any, int]],
+        spec: mujoco.MjSpec,
+        model: mujoco.MjModel,
+        server: Any,
+        entity_root: str,
+        body_entity_and_ids: list[tuple[Any, int]],
 ) -> list[Any]:
     axes_names = _get_axes_body_names(spec, model)
     if not axes_names:
@@ -375,8 +378,8 @@ def _add_pose_axes(
 
 
 def init_viser(
-    app_name: str = "retargeting",
-    port: int | None = None,
+        app_name: str = "retargeting",
+        port: int | None = None,
 ) -> None:
     if _STATE.server is not None:
         return
@@ -387,12 +390,32 @@ def init_viser(
     _STATE.server = viser.ViserServer(**kwargs)
     # Floor grid lives outside the MuJoCo subtree so it survives task switches
     # — it's always at z=0 and never needs rebuilding.
+    server = _STATE.server
+    _STATE.frames = []
     try:
-        _STATE.server.scene.add_grid(
+        server.scene.add_grid(
             "ground_plane",
             section_color=tuple(np.array(DEFAULT_FLOOR_COLOR) / 255.0),
             cell_color=tuple(np.array(DEFAULT_FLOOR_COLOR) / 255.0),
         )
+
+        # Once finished, save frames as a video
+        save_video_button = server.gui.add_button("Save Video")
+
+        @save_video_button.on_click
+        def _(_):
+            print("Saving video...")
+            if _STATE.frames:
+                import imageio
+                with imageio.get_writer("robot_simulation.mp4", fps=30) as writer:
+                    for frame in _STATE.frames:
+                        writer.append_data(frame)
+            else:
+                data = server.get_scene_serializer().serialize()
+                with open("recording.viser", "wb") as f:
+                    f.write(data)
+            print("Done saving video.")
+
     except Exception:
         pass
 
@@ -498,7 +521,7 @@ def _update_pedestal_batched(spec: mujoco.MjSpec, model: mujoco.MjModel) -> None
 
 
 def _categorize_bodies(
-    body_list: list[tuple[Any, int]], model: mujoco.MjModel
+        body_list: list[tuple[Any, int]], model: mujoco.MjModel
 ) -> tuple[list[tuple[Any, int]], list[tuple[Any, int]]]:
     """Split body handles into (hand, object); excludes worldbody (id 0)."""
     hand: list[tuple[Any, int]] = []
@@ -632,10 +655,10 @@ def _reapply_scene_visibility() -> None:
 
 
 def _recolor_and_reupload(
-    info_list: list[tuple[str, Any, np.ndarray, np.ndarray, np.ndarray | None]],
-    handle_list: list[Any],
-    checkbox_key: str,
-    cap_at_half: bool,
+        info_list: list[tuple[str, Any, np.ndarray, np.ndarray, np.ndarray | None]],
+        handle_list: list[Any],
+        checkbox_key: str,
+        cap_at_half: bool,
 ) -> None:
     """Re-color each geom in ``info_list`` and re-upload it, replacing its handle.
 
@@ -684,9 +707,9 @@ def refresh_geom_appearance(cap_at_half: bool) -> None:
 
 
 def swap_object_subtree(
-    xml_path: Path,
-    entity_root: str = "mujoco",
-    build_ref: bool = True,
+        xml_path: Path,
+        entity_root: str = "mujoco",
+        build_ref: bool = True,
 ) -> tuple[mujoco.MjSpec, mujoco.MjModel, list[tuple[Any, int]]]:
     """Replace only the object bodies (``right_object`` / ``left_object``) in
     the active scene, leaving robot bodies/geoms/axes — which are identical
@@ -879,13 +902,13 @@ def swap_object_subtree(
 
 
 def _load_or_cache_geom(
-    spec: mujoco.MjSpec,
-    model: mujoco.MjModel,
-    geom: Any,
-    model_geom: Any,
-    geom_path: str,
-    rgba: np.ndarray | None,
-    server: Any,
+        spec: mujoco.MjSpec,
+        model: mujoco.MjModel,
+        geom: Any,
+        model_geom: Any,
+        geom_path: str,
+        rgba: np.ndarray | None,
+        server: Any,
 ) -> tuple[Any, Any, np.ndarray, np.ndarray, np.ndarray | None] | None:
     """Load a geom mesh, serving unchanged geoms from `_STATE._geom_handle_cache`
     without re-loading the mesh file or re-uploading to viser."""
@@ -1001,12 +1024,12 @@ def _load_or_cache_geom(
 
 
 def _build_one_main_body(
-    spec: mujoco.MjSpec,
-    model: mujoco.MjModel,
-    body: Any,
-    server: Any,
-    entity_root: str,
-    collision_rgba: np.ndarray | None,
+        spec: mujoco.MjSpec,
+        model: mujoco.MjModel,
+        body: Any,
+        server: Any,
+        entity_root: str,
+        collision_rgba: np.ndarray | None,
 ) -> tuple[Any, int]:
     body_name = body.name if body.name else "worldbody"
     body_path = f"{entity_root}/{body_name}"
@@ -1080,11 +1103,13 @@ def _build_one_main_body(
         handle, tm, geom_pos, geom_quat, rgba_copy = result
 
         if is_collision:
-            handle.visible = _STATE.scene_checkboxes["collision_meshes"].value if "collision_meshes" in _STATE.scene_checkboxes else True
+            handle.visible = _STATE.scene_checkboxes[
+                "collision_meshes"].value if "collision_meshes" in _STATE.scene_checkboxes else True
             _STATE.collision_geom_handles.append(handle)
             _STATE.collision_geom_info.append((geom_path, tm, geom_pos, geom_quat, rgba_copy))
         else:
-            handle.visible = _STATE.scene_checkboxes["visual_meshes"].value if "visual_meshes" in _STATE.scene_checkboxes else True
+            handle.visible = _STATE.scene_checkboxes[
+                "visual_meshes"].value if "visual_meshes" in _STATE.scene_checkboxes else True
             _STATE.visual_geom_handles.append(handle)
             _STATE.visual_geom_info.append((geom_path, tm, geom_pos, geom_quat, rgba_copy))
 
@@ -1092,12 +1117,12 @@ def _build_one_main_body(
 
 
 def _build_one_ref_body(
-    spec: mujoco.MjSpec,
-    model: mujoco.MjModel,
-    body: Any,
-    server: Any,
-    entity_root: str,
-    ref_color: np.ndarray,
+        spec: mujoco.MjSpec,
+        model: mujoco.MjModel,
+        body: Any,
+        server: Any,
+        entity_root: str,
+        ref_color: np.ndarray,
 ) -> tuple[Any, int]:
     body_name = body.name
     body_path = f"{entity_root}_ref/{body_name}"
@@ -1151,13 +1176,13 @@ def _build_one_ref_body(
 
 
 def build_and_log_scene_from_spec(
-    spec: mujoco.MjSpec,
-    model: mujoco.MjModel,
-    xml_path: Path | None = None,
-    entity_root: str = "mujoco",
-    build_ref: bool = True,
-    collision_rgba: np.ndarray | None = None,
-    build_gui: bool = True,
+        spec: mujoco.MjSpec,
+        model: mujoco.MjModel,
+        xml_path: Path | None = None,
+        entity_root: str = "mujoco",
+        build_ref: bool = True,
+        collision_rgba: np.ndarray | None = None,
+        build_gui: bool = True,
 ) -> list[tuple[Any, int]]:
     _ensure_names(spec)
     server = _get_server()
@@ -1251,8 +1276,8 @@ def build_and_log_scene_from_spec(
                 for gh in _STATE.ref_hand_geom_handles:
                     gh.visible = val
                 axes_on = (
-                    "pose_axes" in _STATE.scene_checkboxes
-                    and _STATE.scene_checkboxes["pose_axes"].value
+                        "pose_axes" in _STATE.scene_checkboxes
+                        and _STATE.scene_checkboxes["pose_axes"].value
                 )
                 kin_any = _kin_any_visible()
                 for h in _STATE.ref_axes_handles:
@@ -1268,8 +1293,8 @@ def build_and_log_scene_from_spec(
                 for gh in _STATE.ref_obj_geom_handles:
                     gh.visible = val
                 axes_on = (
-                    "pose_axes" in _STATE.scene_checkboxes
-                    and _STATE.scene_checkboxes["pose_axes"].value
+                        "pose_axes" in _STATE.scene_checkboxes
+                        and _STATE.scene_checkboxes["pose_axes"].value
                 )
                 kin_any = _kin_any_visible()
                 for h in _STATE.ref_axes_handles:
@@ -1343,11 +1368,11 @@ _spec_model_cache: dict[tuple, tuple] = {}
 
 
 def build_and_log_scene(
-    xml_path: Path,
-    entity_root: str = "mujoco",
-    build_ref: bool = True,
-    collision_rgba: np.ndarray | None = None,
-    build_gui: bool = True,
+        xml_path: Path,
+        entity_root: str = "mujoco",
+        build_ref: bool = True,
+        collision_rgba: np.ndarray | None = None,
+        build_gui: bool = True,
 ) -> tuple[mujoco.MjSpec, mujoco.MjModel, list[tuple[Any, int]]]:
     _xml_key = (str(xml_path.resolve()), xml_path.stat().st_mtime_ns)
     if _xml_key in _spec_model_cache:
@@ -1377,8 +1402,8 @@ _PREWARM_REF_COLORS = (REF_COLOR_BLUE, REF_COLOR_RED)
 
 
 def _build_ref_handle_set(
-    color: np.ndarray,
-    geom_info: list[tuple[str, Any, np.ndarray, np.ndarray]],
+        color: np.ndarray,
+        geom_info: list[tuple[str, Any, np.ndarray, np.ndarray]],
 ) -> list[Any]:
     """Upload color-suffixed (initially hidden) copies of the given ref geoms."""
     server = _STATE.server
@@ -1527,14 +1552,14 @@ def _reset_internal_state() -> None:
 
 
 def log_frame(
-    data: mujoco.MjData | None,
-    sim_time: float,
-    viewer_body_entity_and_ids: list[tuple[Any, int]] = [],
-    data_ref: mujoco.MjData | None = None,
-    show_ui: bool = True,
-    playback_fps: float = 50.0,
-    ref_color: np.ndarray | None = None,
-    record: bool = True,
+        data: mujoco.MjData | None,
+        sim_time: float,
+        viewer_body_entity_and_ids: list[tuple[Any, int]] = [],
+        data_ref: mujoco.MjData | None = None,
+        show_ui: bool = True,
+        playback_fps: float = 50.0,
+        ref_color: np.ndarray | None = None,
+        record: bool = True,
 ) -> None:
     del sim_time
     if _STATE.server is None:
@@ -1577,7 +1602,6 @@ def log_frame(
                     except Exception:
                         pass
         return
-
     _STATE.frame_history.append(frame_state)
     # Store the intended color for this frame in history without updating _STATE.ref_color
     # (that is handled by _apply_ref_color when the frame is actually displayed)
@@ -1617,7 +1641,7 @@ def log_frame(
 
     # Start playback thread if not running (e.g. after a task switch)
     if show_ui and _STATE.playback_slider is not None and (
-        _STATE.playback_thread is None or not _STATE.playback_thread.is_alive()
+            _STATE.playback_thread is None or not _STATE.playback_thread.is_alive()
     ):
         _stop = _STATE._playback_stop
 
@@ -1711,6 +1735,17 @@ def render_current_frame(viewer_body_entity_and_ids: list[tuple[Any, int]] | Non
             _STATE.last_num_iters = num_iters
             _render_traces()
 
+    if False:
+        # NOTE: This slows down the sim!
+        _STATE.client = list(server.get_clients().values())[0]
+        client = _STATE.client
+        # angle = (2 * np.pi / 60)
+        # client.camera.position = (5 * np.cos(angle), 5 * np.sin(angle), 2)
+        # client.camera.look_at = (0, 0, 0)
+        frame = client.get_render(width=640, height=480)
+        if frame is not None:
+            _STATE.frames.append(frame)
+
     try:
         server.flush()
     except Exception:
@@ -1727,11 +1762,11 @@ def _compute_trace_colors(I: int, N: int, K: int, num_obj: int = 1, ref_colors: 
     white = np.array(palette.WHITE)
 
     if ref_colors:
-        object_color = np.array(palette.TRACE_OBJECT_REF)   # green
-        robot_color = np.array(palette.TRACE_ROBOT_REF)     # yellow
+        object_color = np.array(palette.TRACE_OBJECT_REF)  # green
+        robot_color = np.array(palette.TRACE_ROBOT_REF)  # yellow
     else:
-        object_color = np.array(palette.TRACE_OBJECT)       # red
-        robot_color = np.array(palette.TRACE_ROBOT)         # blue
+        object_color = np.array(palette.TRACE_OBJECT)  # red
+        robot_color = np.array(palette.TRACE_ROBOT)  # blue
 
     for i in range(I):
         for k in range(K):
@@ -1820,7 +1855,8 @@ def _build_single_iter_geometry_locked(selected_i: int) -> None:
                 ref_K = ref_a.shape[2]
                 ref_P = ref_a.shape[3]
 
-                ref_colors_all = _compute_trace_colors(1, 1, ref_K, num_obj=num_obj, ref_colors=True).reshape(1, 1, ref_K, 3)
+                ref_colors_all = _compute_trace_colors(1, 1, ref_K, num_obj=num_obj, ref_colors=True).reshape(1, 1,
+                                                                                                              ref_K, 3)
 
                 for k in range(ref_K):
                     is_obj_ref = k < num_obj
@@ -1864,12 +1900,12 @@ def _render_traces() -> None:
 
 
 def log_traces_from_info(
-    traces: np.ndarray,
-    trace_ref: np.ndarray | None = None,
-    sim_time: float = 0.0,
-    show_ui: bool = True,
-    num_iters: int | None = None,
-    num_object_trace_sites: int = 1,
+        traces: np.ndarray,
+        trace_ref: np.ndarray | None = None,
+        sim_time: float = 0.0,
+        show_ui: bool = True,
+        num_iters: int | None = None,
+        num_object_trace_sites: int = 1,
 ) -> None:
     del sim_time
     if _STATE.server is None:
@@ -1914,9 +1950,11 @@ def log_traces_from_info(
             )
 
             _STATE.trace_checkboxes["robot"] = _STATE.server.gui.add_checkbox("Robot Trace", initial_value=False)
-            _STATE.trace_checkboxes["robot_ref"] = _STATE.server.gui.add_checkbox("Robot Ref Trace", initial_value=False)
+            _STATE.trace_checkboxes["robot_ref"] = _STATE.server.gui.add_checkbox("Robot Ref Trace",
+                                                                                  initial_value=False)
             _STATE.trace_checkboxes["object"] = _STATE.server.gui.add_checkbox("Object Trace", initial_value=False)
-            _STATE.trace_checkboxes["object_ref"] = _STATE.server.gui.add_checkbox("Object Ref Trace", initial_value=False)
+            _STATE.trace_checkboxes["object_ref"] = _STATE.server.gui.add_checkbox("Object Ref Trace",
+                                                                                   initial_value=False)
 
             @_STATE.trace_slider.on_update
             def _on_slider_update(_) -> None:
@@ -1974,8 +2012,8 @@ def _normalize_gate_lanes(gate) -> list[tuple[str, np.ndarray]] | None:
 # Effective-gate state → fill color. 1: held (in-hand & far from rest surface),
 # 2: at rest (near pedestal/floor & not in-hand). State 0 is left unshaded.
 _GATE_FILL = {
-    1: palette.GATE_HELD_FILL,   # green
-    2: palette.GATE_REST_FILL,   # red
+    1: palette.GATE_HELD_FILL,  # green
+    2: palette.GATE_REST_FILL,  # red
 }
 
 
@@ -2069,8 +2107,8 @@ def _build_reward_figure(highlight_frame: int | None = None):
 
 
 def log_reward_gate(
-    gate_mask,
-    warmup_steps: int = 0,
+        gate_mask,
+        warmup_steps: int = 0,
 ) -> None:
     """Set the execution-timeline gate state + warmup length for the plot.
 
@@ -2151,5 +2189,3 @@ def update_sim_progress(sim_step: int, max_sim_steps: int) -> None:
         return
     pct = int(100 * sim_step / max(max_sim_steps, 1))
     _STATE.sim_progress_bar.value = min(pct, 100)
-
-

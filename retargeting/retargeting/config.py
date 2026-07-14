@@ -7,7 +7,7 @@ import os
 import random
 from dataclasses import dataclass, field, fields
 
-import loguru
+# import loguru
 import mujoco
 import numpy as np
 import torch
@@ -251,9 +251,9 @@ class Config:
 
 
 def resolve_object_actuator_ids(
-    model: mujoco.MjModel,
-    desired_names: list[str],
-    object_action_dims: int,
+        model: mujoco.MjModel,
+        desired_names: list[str],
+        object_action_dims: int,
 ) -> tuple[list[int], list[str]]:
     """Resolve object actuator ids by name, with a fallback to last N actuators."""
     resolved_ids: list[int] = []
@@ -305,7 +305,7 @@ def filter_config_fields(config_dict: dict) -> dict:
 
 
 def build_hand_contact_site_ids(
-    mj_model: mujoco.MjModel, embodiment_type: str
+        mj_model: mujoco.MjModel, embodiment_type: str
 ) -> tuple[list[tuple[str, str]], list[int | None]]:
     contact_order = []
     if embodiment_type in ["bimanual", "right"]:
@@ -358,7 +358,7 @@ def get_object_pos_ctrl_indices(config: Config) -> tuple[list[int], list[int]]:
     left_ids: list[int] = []
     if config.object_actuator_ids and config.object_actuator_names:
         for aid, name in zip(
-            config.object_actuator_ids, config.object_actuator_names, strict=False
+                config.object_actuator_ids, config.object_actuator_names, strict=False
         ):
             name_l = (name or "").lower()
             if "_pos_" not in name_l:
@@ -389,7 +389,7 @@ def get_object_pos_ctrl_indices(config: Config) -> tuple[list[int], list[int]]:
 
 
 def _build_logspace_ramp(
-    config: Config, n_knots: int
+        config: Config, n_knots: int
 ) -> torch.Tensor:
     """Logspace noise ramp, shape (1, n_knots, 1) to broadcast over (samples, knots, dims)."""
     return torch.logspace(
@@ -402,7 +402,7 @@ def _build_logspace_ramp(
 
 
 def _finalize_noise_tensor(
-    config: Config, ns: torch.Tensor
+        config: Config, ns: torch.Tensor
 ) -> torch.Tensor:
     """Zero-first-knot, repeat to num_samples, zero sample 0, exploit-scale the tail.
 
@@ -443,10 +443,10 @@ def get_noise_scale(config: Config) -> torch.Tensor:
         if config.embodiment_type == "bimanual":
             half_dof = robot_nu // 2
             noise_scale[:, :, 6:half_dof] *= joint_mult[6:half_dof]
-            noise_scale[:, :, half_dof : half_dof + 3] *= config.pos_noise_scale
-            noise_scale[:, :, half_dof + 3 : half_dof + 6] *= config.rot_noise_scale
-            noise_scale[:, :, half_dof + 6 : robot_nu] *= joint_mult[
-                half_dof + 6 : robot_nu
+            noise_scale[:, :, half_dof: half_dof + 3] *= config.pos_noise_scale
+            noise_scale[:, :, half_dof + 3: half_dof + 6] *= config.rot_noise_scale
+            noise_scale[:, :, half_dof + 6: robot_nu] *= joint_mult[
+                half_dof + 6: robot_nu
             ]
         elif config.embodiment_type in ["right", "left"]:
             noise_scale[:, :, 6:robot_nu] *= joint_mult[6:robot_nu]
@@ -562,7 +562,7 @@ def process_config(config: Config):
                     12 if config.embodiment_type == "bimanual" else 6
                 )
             desired_names = (
-                config.object_pos_actuator_names + config.object_rot_actuator_names
+                    config.object_pos_actuator_names + config.object_rot_actuator_names
             )
             object_ids, object_names = resolve_object_actuator_ids(
                 model,

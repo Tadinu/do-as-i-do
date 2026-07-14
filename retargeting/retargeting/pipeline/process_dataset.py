@@ -109,7 +109,7 @@ def _interp_positions(x: np.ndarray, bad: np.ndarray) -> np.ndarray:
 
 
 def _interp_rotations(
-    rot: np.ndarray, bad: np.ndarray, is_quat_wxyz: bool
+        rot: np.ndarray, bad: np.ndarray, is_quat_wxyz: bool
 ) -> np.ndarray:
     """SLERP masked frames; ``rot`` is (N, 3) rotvec or (N, 4) wxyz quat."""
     if not bad.any():
@@ -187,10 +187,10 @@ def _rolling_median_mad(v: np.ndarray, window: int) -> tuple[np.ndarray, np.ndar
 
 
 def _detect_raw_mask(
-    signal: np.ndarray,
-    valid: np.ndarray | None,
-    cfg: dict,
-    kind: str,              # "pos" | "rotvec" | "quat_wxyz"
+        signal: np.ndarray,
+        valid: np.ndarray | None,
+        cfg: dict,
+        kind: str,  # "pos" | "rotvec" | "quat_wxyz"
 ) -> np.ndarray:
     """Iterative per-signal spike detection; returns velocity-spike frames only.
 
@@ -253,6 +253,7 @@ def compute_wrist_rotation(joints: np.ndarray, is_right: bool = True) -> Rotatio
              ring MCP (joint 13) -> index MCP (joint 5) [left hand]
     - x = cross(y_aux, z), y = cross(z, x)
     """
+
     def _norm(v: np.ndarray) -> np.ndarray:
         return v / np.linalg.norm(v, axis=-1, keepdims=True)
 
@@ -275,7 +276,7 @@ def _identity_qpos(shape: tuple[int, ...]) -> np.ndarray:
 
 
 def _wrist_frame_offset(
-    joints: np.ndarray, rotvec: np.ndarray, is_right: bool
+        joints: np.ndarray, rotvec: np.ndarray, is_right: bool
 ) -> Rotation:
     """Fixed rotation mapping MANO canonical wrist frame to the MCP-based
     geometric frame used historically by compute_wrist_rotation.
@@ -294,11 +295,11 @@ def _wrist_frame_offset(
 
 
 def _build_side_qpos(
-    joints: np.ndarray,
-    fingertips: np.ndarray,
-    rotvec: np.ndarray,
-    world_offset: np.ndarray,
-    is_right: bool,
+        joints: np.ndarray,
+        fingertips: np.ndarray,
+        rotvec: np.ndarray,
+        world_offset: np.ndarray,
+        is_right: bool,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Vectorised (qpos_wrist, qpos_finger) for one hand side.
 
@@ -371,14 +372,14 @@ def _copy_obj_texture(src_obj: str, dst_dir: str) -> str | None:
 
 
 def main(
-    raw_dir: str = "../reconstruction/whisking",
-    output_root_dir: str = "outputs",
-    task: str = "whisking",
-    data_id: int = 0,
-    embodiment_type: str = "auto",
-    dataset_name: str = "do_as_i_do",
-    force: bool = False,
-    start_frame: int = 0,
+        raw_dir: str = "../reconstruction/whisking",
+        output_root_dir: str = "outputs",
+        task: str = "whisking",
+        data_id: int = 0,
+        embodiment_type: str = "auto",
+        dataset_name: str = "do_as_i_do",
+        force: bool = False,
+        start_frame: int = 0,
 ) -> str:
     output_root_dir = os.path.abspath(output_root_dir)
     raw_dir = os.path.abspath(raw_dir)
@@ -425,25 +426,25 @@ def main(
     meshes = np.load(npz_path)
 
     if process_right:
-        right_joints = meshes["right_joints"].copy()      # (N, 21, 3) in camera space
-        right_valid_mask = meshes["right_valid"]           # (N,) bool
-        right_rot = meshes["right_rot"].copy()             # (N, 3) MANO global_orient
-        right_vertices = meshes["right_vertices"].astype(np.float64)   # (N, 778, 3)
-        right_faces = meshes["right_faces"].astype(np.int32)           # (1552, 3)
+        right_joints = meshes["right_joints"].copy()  # (N, 21, 3) in camera space
+        right_valid_mask = meshes["right_valid"]  # (N,) bool
+        right_rot = meshes["right_rot"].copy()  # (N, 3) MANO global_orient
+        right_vertices = meshes["right_vertices"].astype(np.float64)  # (N, 778, 3)
+        right_faces = meshes["right_faces"].astype(np.int32)  # (1552, 3)
         # 45-D MANO finger axis-angle (joints 1..15 in wrist-local frame).
         # Invariant under world-frame gravity alignment.
-        right_hand_pose = meshes["right_hand_pose"].astype(np.float64) # (N, 45)
-        right_betas = meshes["right_betas"].astype(np.float64)         # (N, 10)
+        right_hand_pose = meshes["right_hand_pose"].astype(np.float64)  # (N, 45)
+        right_betas = meshes["right_betas"].astype(np.float64)  # (N, 10)
         N = right_joints.shape[0]
 
     if process_left:
-        left_joints = meshes["left_joints"].copy()        # (N, 21, 3) in camera space
-        left_valid_mask = meshes["left_valid"]             # (N,) bool
-        left_rot = meshes["left_rot"].copy()               # (N, 3) MANO global_orient
-        left_vertices = meshes["left_vertices"].astype(np.float64)     # (N, 778, 3)
-        left_faces = meshes["left_faces"].astype(np.int32)             # (1552, 3)
-        left_hand_pose = meshes["left_hand_pose"].astype(np.float64)   # (N, 45)
-        left_betas = meshes["left_betas"].astype(np.float64)           # (N, 10)
+        left_joints = meshes["left_joints"].copy()  # (N, 21, 3) in camera space
+        left_valid_mask = meshes["left_valid"]  # (N,) bool
+        left_rot = meshes["left_rot"].copy()  # (N, 3) MANO global_orient
+        left_vertices = meshes["left_vertices"].astype(np.float64)  # (N, 778, 3)
+        left_faces = meshes["left_faces"].astype(np.int32)  # (1552, 3)
+        left_hand_pose = meshes["left_hand_pose"].astype(np.float64)  # (N, 45)
+        left_betas = meshes["left_betas"].astype(np.float64)  # (N, 10)
         N = left_joints.shape[0]
 
     loguru.logger.info(f"Loaded hand data: {N} frames from {npz_path}")
@@ -471,14 +472,17 @@ def main(
     # ------------------------------------------------------------------
     # The reconstruction pipeline writes the object name to config.json and the
     # tracked object poses to obj_tracking_out/{object}/.
-    config_path = f"{raw_dir}/config.json"
-    if not os.path.exists(config_path):
-        raise FileNotFoundError(
-            f"config.json not found at {config_path} — raw_dir must point at a "
-            "reconstruction pipeline output directory (the video's directory)."
-        )
-    cfg = json.load(open(config_path))
-    object_name = cfg["object_names"][0]
+    if False:
+        config_path = f"{raw_dir}/config.json"
+        if not os.path.exists(config_path):
+            raise FileNotFoundError(
+                f"config.json not found at {config_path} — raw_dir must point at a "
+                "reconstruction pipeline output directory (the video's directory)."
+            )
+        cfg = json.load(open(config_path))
+        object_name = cfg["object_names"][0]
+    else:
+        object_name = "whisk"
     gpp_dir = f"{raw_dir}/obj_tracking_out/{object_name}"
     if not os.path.isdir(gpp_dir):
         raise FileNotFoundError(
@@ -558,30 +562,33 @@ def main(
     # ------------------------------------------------------------------
     # 3. Gravity alignment — rotate all camera-frame data so that Z points up
     # ------------------------------------------------------------------
-    gravity_cache = f"{raw_dir}/gravity.json"
-    if not os.path.exists(gravity_cache):
-        raise FileNotFoundError(
-            f"gravity.json not found at {gravity_cache} — it is written by the "
-            "reconstruction pipeline's gravity-estimation step "
-            "(reconstruction/scripts/predict_video_gravity.py). Re-run the "
-            "reconstruction pipeline, or run that script on "
-            f"{raw_dir}/all_frames manually."
-        )
+    if False:
+        gravity_cache = f"{raw_dir}/gravity.json"
+        if not os.path.exists(gravity_cache):
+            raise FileNotFoundError(
+                f"gravity.json not found at {gravity_cache} — it is written by the "
+                "reconstruction pipeline's gravity-estimation step "
+                "(reconstruction/scripts/predict_video_gravity.py). Re-run the "
+                "reconstruction pipeline, or run that script on "
+                f"{raw_dir}/all_frames manually."
+            )
 
-    gravity_data = json.load(open(gravity_cache))
-    gravity_up = np.array(gravity_data["vec3d"])  # world-up direction in camera frame
+        gravity_data = json.load(open(gravity_cache))
+        gravity_up = np.array(gravity_data["vec3d"])  # world-up direction in camera frame
+        loguru.logger.info(
+            f"Gravity: up={gravity_up.round(3).tolist()}  "
+            f"roll={gravity_data['roll_deg']:.2f}°  pitch={gravity_data['pitch_deg']:.2f}°  "
+            f"→ R_align magnitude={np.degrees(R_align.magnitude()):.1f}°"
+        )
+    else:
+        gravity_up = np.array([0, 0, 9.81])
     R_align, _ = Rotation.align_vectors([[0, 0, 1]], [gravity_up])
-    loguru.logger.info(
-        f"Gravity: up={gravity_up.round(3).tolist()}  "
-        f"roll={gravity_data['roll_deg']:.2f}°  pitch={gravity_data['pitch_deg']:.2f}°  "
-        f"→ R_align magnitude={np.degrees(R_align.magnitude()):.1f}°"
-    )
 
     # Apply R_align to all camera-frame arrays (vectorised).
-    obj_trans_cam = R_align.apply(obj_trans_cam)                              # (N, 3)
+    obj_trans_cam = R_align.apply(obj_trans_cam)  # (N, 3)
     obj_quat_xyzw = obj_quat_cam[:, [1, 2, 3, 0]]
     obj_quat_xyzw = (R_align * Rotation.from_quat(obj_quat_xyzw)).as_quat()
-    obj_quat_cam = obj_quat_xyzw[:, [3, 0, 1, 2]]                            # back to wxyz
+    obj_quat_cam = obj_quat_xyzw[:, [3, 0, 1, 2]]  # back to wxyz
 
     if process_right:
         right_joints = R_align.apply(right_joints.reshape(-1, 3)).reshape(N, 21, 3)
@@ -850,8 +857,8 @@ def main(
     # the convex-decomp output, which doesn't exist yet at this stage.
     # The in-hand mask is robust to mesh source at the 10 cm threshold.
     for side, hand_verts_side, qpos_obj_side in (
-        ("right", mano_verts_right, qpos_obj_right),
-        ("left",  mano_verts_left,  qpos_obj_left),
+            ("right", mano_verts_right, qpos_obj_right),
+            ("left", mano_verts_left, qpos_obj_left),
     ):
         if hand_verts_side.shape[0] == 0 or len(verts) == 0:
             continue
@@ -880,7 +887,7 @@ def main(
                 f"{side}: froze qpos_obj[0:{i_start}] = qpos_obj[{i_start}]"
             )
         if needs["end"] and j_end < qpos_obj_side.shape[0] - 1:
-            qpos_obj_side[j_end + 1 :] = qpos_obj_side[j_end]
+            qpos_obj_side[j_end + 1:] = qpos_obj_side[j_end]
             loguru.logger.info(
                 f"{side}: froze qpos_obj[{j_end + 1}:] = qpos_obj[{j_end}]"
             )

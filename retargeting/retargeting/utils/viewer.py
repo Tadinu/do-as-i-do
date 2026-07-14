@@ -3,7 +3,6 @@
 from contextlib import contextmanager
 from pathlib import Path
 
-import cv2
 import loguru
 import mujoco
 import mujoco.viewer
@@ -35,6 +34,7 @@ def setup_viewer(config: Config, mj_model: mujoco.MjModel, mj_data: mujoco.MjDat
     if "mujoco" in viewer_str:
         def run_viewer():
             return mujoco.viewer.launch_passive(mj_model, mj_data)
+
         loguru.logger.info("viewer is set to mujoco, launch passive viewer")
     else:
 
@@ -52,12 +52,12 @@ def setup_viewer(config: Config, mj_model: mujoco.MjModel, mj_data: mujoco.MjDat
 
 
 def update_viewer(
-    config: Config,
-    viewer: mujoco.viewer,
-    mj_model: mujoco.MjModel,
-    mj_data: mujoco.MjData,
-    mj_data_ref: mujoco.MjData,
-    info: dict,
+        config: Config,
+        viewer: mujoco.viewer,
+        mj_model: mujoco.MjModel,
+        mj_data: mujoco.MjData,
+        mj_data_ref: mujoco.MjData,
+        info: dict,
 ):
     viewer_str = (config.viewer or "").lower()
     if not config.show_viewer:
@@ -101,13 +101,13 @@ REF_COLOR_RED = viser_viewer.REF_COLOR_RED
 
 
 def log_frame(
-    data: mujoco.MjData,
-    sim_time: float,
-    viewer_body_entity_and_ids: list,
-    data_ref: mujoco.MjData | None = None,
-    ref_color: np.ndarray | None = None,
-    record: bool = True,
-    playback_fps: float = 50.0,
+        data: mujoco.MjData,
+        sim_time: float,
+        viewer_body_entity_and_ids: list,
+        data_ref: mujoco.MjData | None = None,
+        ref_color: np.ndarray | None = None,
+        record: bool = True,
+        playback_fps: float = 50.0,
 ) -> None:
     if not viewer_body_entity_and_ids:
         return
@@ -132,12 +132,13 @@ def setup_renderer(config: Config, mj_model: mujoco.MjModel):
 
 
 def render_image(
-    config: Config,
-    renderer: mujoco.Renderer,
-    mj_model: mujoco.MjModel,
-    mj_data: mujoco.MjData,
-    mj_data_ref: mujoco.MjData,
+        config: Config,
+        renderer: mujoco.Renderer,
+        mj_model: mujoco.MjModel,
+        mj_data: mujoco.MjData,
+        mj_data_ref: mujoco.MjData,
 ):
+    import cv2
     options = mujoco.MjvOption()
     mujoco.mjv_defaultOption(options)
     options.flags[mujoco.mjtVisFlag.mjVIS_CONTACTPOINT] = True
