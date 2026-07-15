@@ -25,10 +25,11 @@ export TAPNET_CKPT="$WEIGHTS_DIR/tapnet/bootstapir_checkpoint_v2.pt"
 # Defaults match what `setup/01_create_envs.sh` creates. If you are reusing the
 # pre-existing local envs, your sam3d env may be named differently
 # (sam3 / hawor / tapnet already match) — set ENV_SAM3D accordingly.
-export ENV_SAM3=sam3
-export ENV_SAM3D=sam3d
-export ENV_HAWOR=hawor
-export ENV_TAPNET=tapnet
+RECONSTRUCTION_DIR="/media/ducthan/376b23a1-5a02-4960-b3ca-24b2fcef8f891/FAME/do-as-i-do/reconstruction"
+export ENV_SAM3=$RECONSTRUCTION_DIR/modules/sam3/.conda_envs/sam3
+export ENV_SAM3D=$RECONSTRUCTION_DIR/modules/sam-3d-objects/.conda_envs/sam3d_obj
+export ENV_HAWOR=$RECONSTRUCTION_DIR/modules/HaWoR/.conda_envs/hawor
+export ENV_TAPNET=$RECONSTRUCTION_DIR/modules/tapnet/.conda_envs/tapnet
 
 # ── Host / GPU ──
 export CUDA_VISIBLE_DEVICES=0
